@@ -10,3 +10,4 @@ export type Message = import("./types.js").Message;
 export type Question = import("./types.js").Question;
 export type Asset = import("./types.js").Asset;
 export type CopyType = import("./types.js").CopyType;
+export { AlbumError, mediaPath, parseAlbum } from "./parse.js";
