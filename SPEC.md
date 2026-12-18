@@ -16,7 +16,7 @@ index.html        The album as a web page. No JavaScript, no network requests.
 messages.txt      Every message as plain text, CRLF line endings.
 album.json        Everything on the page as data (described below).
 checksums.txt     SHA-256 of every other file.
-photos/001.jpg    Original photos, numbered in album order.
+photos/001.jpg    Original photos, numbered from the most recently added. Use `file` in album.json, not the number, to find a photo.
 recordings/001.m4a  Voice recordings attached to messages.
 clips/001.mp4     Audio or video items shown in place of a photo.
 ```
@@ -47,7 +47,7 @@ UTF-8 JSON. Field order has no meaning.
 | `title` | text | Album title. |
 | `dedication` | text | Opening message. May be empty. |
 | `sections` | list of Section | Chapters or roles, in album order. |
-| `messages` | list of Message | Replies not attached to any photo, newest first. |
+| `messages` | list of Message | Replies not attached to any photo, oldest first. |
 
 ### Section
 
@@ -78,7 +78,7 @@ A `photo` item also has:
 | `format` | `"unknown"`, `"original"`, `"scan"` or `"rephoto"` | Original digital photo, scanned print, or photo of a print. |
 | `digitized` | text | When a print was scanned or photographed. May be empty. |
 | `questions` | list of Question | Questions asked about the photo. |
-| `messages` | list of Message | Replies about the photo, newest first. |
+| `messages` | list of Message | Replies about the photo, oldest first. |
 
 ### Question
 
@@ -116,4 +116,4 @@ A `photo` item also has:
 
 ## What an export never contains
 
-Database ids, member names and roles, invitation or link details, private notes about where a photo came from, or anything from another album.
+Database ids, member labels and roles, invitation or link details, private notes about where a photo came from, or anything from another album.

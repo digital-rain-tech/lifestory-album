@@ -5,10 +5,12 @@ import { createHash } from 'node:crypto'
 import {
   appendFile,
   cp,
+  lstat,
   mkdtemp,
   readFile,
   readdir,
   rm,
+  symlink,
   writeFile,
 } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -120,4 +122,50 @@ test('cli exits 0 on success and 2 on a usage error', () => {
   assert.equal(ok.status, 0)
   const usage = spawnSync(process.execPath, [join(root, 'src/cli.js'), 'nope'])
   assert.equal(usage.status, 2)
+})
+
+/** A file outside the album folder that a link inside it points at. */
+async function outsideFile(content = 'keep me') {
+  const path = join(await mkdtemp(join(tmpdir(), 'outside-')), 'target.txt')
+  await writeFile(path, content)
+  return path
+}
+
+test('render does not write through a linked index.html', async () => {
+  const target = await outsideFile()
+  await rm(join(dir, 'index.html'), { force: true })
+  await symlink(target, join(dir, 'index.html'))
+  await renderFolder(dir)
+  assert.equal(await readFile(target, 'utf8'), 'keep me')
+  assert.equal((await lstat(join(dir, 'index.html'))).isFile(), true)
+})
+
+test('render does not write through a linked checksums.txt', async () => {
+  const target = await outsideFile()
+  await rm(join(dir, 'checksums.txt'))
+  await symlink(target, join(dir, 'checksums.txt'))
+  await assert.rejects(renderFolder(dir), /link: checksums\.txt/)
+  assert.equal(await readFile(target, 'utf8'), 'keep me')
+})
+
+test('render refuses a linked album.json', async () => {
+  const target = await outsideFile(
+    await readFile(join(dir, 'album.json'), 'utf8'),
+  )
+  await rm(join(dir, 'album.json'))
+  await symlink(target, join(dir, 'album.json'))
+  await assert.rejects(renderFolder(dir), /link: album\.json/)
+})
+
+test('verify refuses a linked media folder', async () => {
+  const elsewhere = await mkdtemp(join(tmpdir(), 'outside-'))
+  await cp(join(dir, 'photos'), elsewhere, { recursive: true })
+  await rm(join(dir, 'photos'), { recursive: true })
+  await symlink(elsewhere, join(dir, 'photos'))
+  await assert.rejects(verifyFolder(dir), /link: photos\/001\.webp/)
+})
+
+test('verify refuses a checksums.txt that does not list album.json', async () => {
+  await writeFile(join(dir, 'checksums.txt'), '')
+  await assert.rejects(verifyFolder(dir), /does not list album\.json/)
 })

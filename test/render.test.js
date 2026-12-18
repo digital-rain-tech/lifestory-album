@@ -49,6 +49,14 @@ test('captions and messages keep dir="auto"', () => {
   assert.match(html, /<p dir="auto">Why was the clock seven minutes fast\?<\/p>/)
 })
 
+test('file paths are escaped when parseAlbum is skipped', () => {
+  const hostile = structuredClone(album)
+  hostile.sections[0].items[0].file = 'photos/001.webp" onerror="alert(1)'
+  const html = renderPage(hostile)
+  assert.doesNotMatch(html, /" onerror="/)
+  assert.match(html, /001\.webp&quot; onerror=&quot;/)
+})
+
 test('text copy lists messages and files with CRLF endings', () => {
   const text = renderText(album)
   assert.ok(text.startsWith('Ah Ling’s album\r\n'))

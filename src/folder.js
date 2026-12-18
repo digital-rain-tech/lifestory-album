@@ -1,6 +1,6 @@
-import { createHash } from 'node:crypto'
+import { createHash, randomBytes } from 'node:crypto'
 import { createReadStream } from 'node:fs'
-import { readFile, writeFile } from 'node:fs/promises'
+import { lstat, readFile, realpath, rename, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { pipeline } from 'node:stream/promises'
 import { mediaPath, parseAlbum } from './parse.js'
@@ -16,6 +16,47 @@ function albumFile(file) {
   if (!documents.includes(file) && !mediaPath.test(file))
     throw new Error('Not an album file: ' + file)
   return file
+}
+
+// A ZIP can carry symbolic links, and unzip restores them. Refuse a link
+// anywhere on the path, and anything that is not a regular file.
+/**
+ * @param {string} root the folder, already resolved with realpath
+ * @param {string} file
+ */
+async function regularFile(root, file) {
+  const target = join(root, file)
+  let path = root
+  for (const part of file.split('/')) {
+    path = join(path, part)
+    const info = await lstat(path)
+    if (info.isSymbolicLink())
+      throw new Error('Refusing to follow a link: ' + file)
+    if (path === target ? !info.isFile() : !info.isDirectory())
+      throw new Error('Not a regular file: ' + file)
+  }
+  return target
+}
+
+// Write beside the target, then rename over it: rename replaces a link
+// instead of writing through it.
+/**
+ * @param {string} root
+ * @param {string} file
+ * @param {string} content
+ */
+async function replaceFile(root, file, content) {
+  const temporary = join(
+    root,
+    '.' + file + '.' + randomBytes(6).toString('hex') + '.tmp',
+  )
+  try {
+    await writeFile(temporary, content, { flag: 'wx' })
+    await rename(temporary, join(root, file))
+  } catch (e) {
+    await rm(temporary, { force: true })
+    throw e
+  }
 }
 
 /** @param {string} path */
@@ -38,24 +79,36 @@ function checksumLines(text) {
 }
 
 /**
+ * @param {string} root
+ * @returns {Promise<string | null>} null when there is no checksums.txt
+ */
+async function readChecksums(root) {
+  try {
+    return await readFile(await regularFile(root, 'checksums.txt'), 'utf8')
+  } catch (e) {
+    if (/** @type {NodeJS.ErrnoException} */ (e).code === 'ENOENT') return null
+    throw e
+  }
+}
+
+/**
  * Check every file listed in checksums.txt.
  * @param {string} dir
  * @returns {Promise<{ bad: string[], missing: string[] }>}
  */
 export async function verifyFolder(dir) {
-  /** @type {string} */
-  let text
-  try {
-    text = await readFile(join(dir, 'checksums.txt'), 'utf8')
-  } catch {
-    throw new Error('No checksums.txt in ' + dir)
-  }
+  const root = await realpath(dir)
+  const text = await readChecksums(root)
+  if (text === null) throw new Error('No checksums.txt in ' + dir)
+  const lines = checksumLines(text)
+  if (!lines.some((line) => line.file === 'album.json'))
+    throw new Error('checksums.txt does not list album.json')
   /** @type {{ bad: string[], missing: string[] }} */
   const result = { bad: [], missing: [] }
-  for (const line of checksumLines(text)) {
+  for (const line of lines) {
     try {
-      if ((await sha256(join(dir, line.file))) !== line.sha256)
-        result.bad.push(line.file)
+      const path = await regularFile(root, line.file)
+      if ((await sha256(path)) !== line.sha256) result.bad.push(line.file)
     } catch (e) {
       if (/** @type {NodeJS.ErrnoException} */ (e).code !== 'ENOENT') throw e
       result.missing.push(line.file)
@@ -70,29 +123,25 @@ export async function verifyFolder(dir) {
  * @param {string} dir
  */
 export async function renderFolder(dir) {
+  const root = await realpath(dir)
   const album = parseAlbum(
-    JSON.parse(await readFile(join(dir, 'album.json'), 'utf8')),
+    JSON.parse(await readFile(await regularFile(root, 'album.json'), 'utf8')),
   )
-  const outputs = [
+  const text = await readChecksums(root)
+  const lines = text === null ? [] : checksumLines(text)
+  for (const [file, content] of [
     ['index.html', renderPage(album)],
     ['messages.txt', renderText(album)],
-  ]
-  /** @type {{ sha256: string, file: string }[]} */
-  let lines = []
-  try {
-    lines = checksumLines(await readFile(join(dir, 'checksums.txt'), 'utf8'))
-  } catch (e) {
-    if (/** @type {NodeJS.ErrnoException} */ (e).code !== 'ENOENT') throw e
-  }
-  for (const [file, content] of outputs) {
-    await writeFile(join(dir, file), content)
+  ]) {
+    await replaceFile(root, file, content)
     const digest = createHash('sha256').update(content).digest('hex')
     const existing = lines.find((line) => line.file === file)
     if (existing) existing.sha256 = digest
     else lines.push({ sha256: digest, file })
   }
-  await writeFile(
-    join(dir, 'checksums.txt'),
+  await replaceFile(
+    root,
+    'checksums.txt',
     lines.map((line) => line.sha256 + '  ' + line.file).join('\n') + '\n',
   )
 }

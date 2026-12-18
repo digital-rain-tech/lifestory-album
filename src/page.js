@@ -10,8 +10,8 @@ import { date, details, escape, unanswered } from './shared.js'
  */
 function player(file, label, video = false) {
   const tag = video ? 'video' : 'audio'
-  return `<${tag} controls preload="metadata" playsinline aria-label="${escape(label)}" src="${file}"></${tag}>
-    <a class="original" href="${file}">Open ${video ? 'video' : 'recording'} file ↗</a>`
+  return `<${tag} controls preload="metadata" playsinline aria-label="${escape(label)}" src="${escape(file)}"></${tag}>
+    <a class="original" href="${escape(file)}">Open ${video ? 'video' : 'recording'} file ↗</a>`
 }
 /** @param {Message} m */
 function message(m) {
@@ -29,7 +29,7 @@ function memory(m) {
   return `<article>
     <div>${
       photograph
-        ? `<a class="print" href="${m.file}"><img loading="lazy" alt="${escape(m.title)}" src="${m.file}"></a>`
+        ? `<a class="print" href="${escape(m.file)}"><img loading="lazy" alt="${escape(m.title)}" src="${escape(m.file)}"></a>`
         : player(m.file, m.title, m.kind === 'video')
     }</div>
     <div>
