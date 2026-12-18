@@ -1,0 +1,62 @@
+{
+  "lifestory_album": 1,
+  "kind": "family",
+  "exported_at": "2026-12-19T00:00:00.000Z",
+  "title": "Ah Ling’s album",
+  "dedication": "For Dad, who kept the shop clock seven minutes fast.",
+  "sections": [
+    {
+      "title": "Hong Kong",
+      "period": "1984",
+      "summary": "The watch shop on Shanghai Street.",
+      "items": [
+        {
+          "title": "Ah Ling and her dad in the watch shop",
+          "place": "Hong Kong",
+          "taken": "1984",
+          "people": ["Ah Ling", "Dad"],
+          "file": "photos/001.webp",
+          "sha256": "f6a620ede641d5204370073c7f5059dcbc9ba125a11ba6b1f22220361d958145",
+          "mime": "image/webp",
+          "bytes": 158046,
+          "kind": "photo",
+          "caption": "Closing time.",
+          "format": "scan",
+          "digitized": "2024",
+          "questions": [
+            {
+              "prompt": "What did Dad say about the clock?",
+              "answered": false,
+              "about": "Dad"
+            }
+          ],
+          "messages": [
+            {
+              "narrator": "Ah Ling",
+              "body": "Why was the clock seven minutes fast?",
+              "created_at": "2026-12-01T10:00:00.000Z",
+              "about": null,
+              "question": null,
+              "recording": {
+                "file": "recordings/001.mp3",
+                "sha256": "fa774175a5834334196c2ccd71f11b819e9ca2f44475dd2cd3db20c146b8bc47",
+                "mime": "audio/mpeg",
+                "bytes": 59907
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "messages": [
+    {
+      "narrator": "Lau",
+      "body": "He let us stay for two songs before the news.",
+      "created_at": "2026-12-02T09:30:00.000Z",
+      "about": null,
+      "question": null,
+      "recording": null
+    }
+  ]
+}
